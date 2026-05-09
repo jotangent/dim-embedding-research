@@ -1,0 +1,326 @@
+% ============================================================
+%  IEEE Conference Paper — IEEEtran class
+%  Subject  : CSCI 282.06 Natural Language Processing
+%  Author   : Jonathan S. Dela Cruz
+%  Dept     : School of Science and Engineering
+%  School   : Ateneo de Manila University
+% ============================================================
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% ---- Packages -----------------------------------------------
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+% ---- BibTeX macro -------------------------------------------
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% =============================================================
+\begin{document}
+
+\title{Effect of GloVe Embedding Dimensionality on Short Text\\
+Classification of Disaster Tweets}
+
+\author{
+  \IEEEauthorblockN{Jonathan S. Dela Cruz}
+  \IEEEauthorblockA{
+    \textit{School of Science and Engineering}\\
+    \textit{Ateneo de Manila University}\\
+    CSCI 282.06 Natural Language Processing
+  }
+}
+
+\maketitle
+
+% -------------------------------------------------------------
+\begin{abstract}
+% TODO: Add abstract.
+\end{abstract}
+
+\begin{IEEEkeywords}
+% TODO: Add keywords (e.g., short text classification, GloVe, transformer, disaster tweets, word embeddings).
+\end{IEEEkeywords}
+
+% =============================================================
+\section{Introduction}
+% =============================================================
+
+Text classification is widely used in Natural Language Processing (NLP)
+for multiple purposes, including sentiment analysis, document
+classification, fraud detection, and spam detection, among others. One
+subdomain of text classification is short text classification---a more
+challenging task due to the sparsity of words, limited context, and often
+ambiguous meaning. Researchers are actively seeking to improve methods for
+short text classification because it is an important topic in social
+sciences due to how ubiquitous short texts are in society: social media
+posts, article and news headlines, emails, text messages, and short reviews
+are some of the most common forms.
+
+In this study, we tackle the classification of disaster tweets---tweets
+about natural or man-made disasters and accidents \cite{howard2019}.
+Classifying disaster tweets is particularly challenging because tweets
+contain fewer words (a maximum of 280 characters) and many
+context-dependent words. Words such as ``fire,'' ``ablaze,'' and
+``shock'' \cite{howard2019} are related to disasters but are often used in
+unrelated contexts.
+
+The main focus of this study is to examine the effects of changing the
+embedding dimensionality on short text classification, using a Term
+Frequency-Inverse Document Frequency (TF-IDF) based classifier as a
+baseline. TF-IDF is used as a baseline because it is simple and
+interpretable. TF-IDF representations, however, are known to suffer from
+high dimensionality and sparsity \cite{bengio2003}; they ignore
+semantics---words like ``catastrophe'' and ``disaster'' are treated
+differently despite being synonyms---and they ignore word order---sentences
+like ``the fire is not dangerous'' and ``fire the is dangerous is not''
+yield similar representations.
+
+% NOTE [Citation flag]: [3] (Bengio et al., 2003) is a neural language
+% model paper; it discusses the curse of dimensionality for one-hot inputs
+% but is not a standard citation for TF-IDF sparsity specifically.
+% Consider replacing with a survey or NLP textbook reference for a stronger
+% citation here.
+
+To address the limitations of count-based representations such as TF-IDF,
+this study uses Global Vectors for Word Representations (GloVe). GloVe is
+a pretrained model that learns dense vector representations of words by
+factorizing a global word co-occurrence matrix across a large corpus
+\cite{pennington2014}. Words that appear in similar contexts will have
+geometrically close vectors, enabling the model to capture
+semantics---``catastrophe'' and ``disaster'' will have nearly identical
+vectors. Since these are pretrained vectors from a real-world corpus, we
+use them for the classification of disaster tweets. One glaring limitation
+of GloVe, however, is that the vectors for each word are static regardless
+of how the word is used in a sentence. This can cause a classifier to fail
+on ambiguous contexts such as ``That was a killer concert!'' and ``I saw
+the killer running on 5th avenue.''
+
+% NOTE [Conceptual flag]: The phrase "one-hot encoding based techniques
+% like TF-IDF" (original draft) is inaccurate---TF-IDF is count/frequency-
+% based, not one-hot encoding. The paragraph above has been revised to say
+% "count-based representations" to avoid this error.
+
+Even though GloVe addresses sparsity and semantics, it is still lacking in
+terms of modelling word sequences or sentence structure. Self-attention
+mechanisms, like the one introduced by Vaswani et al.\ (2017), address
+this by allowing each token to adjust its vector representation depending
+on the sequence of tokens around it \cite{vaswani2017}. In this study, the
+self-attention mechanism is used as a lightweight transformer to produce
+contextualized and order-sensitive sentence representations.
+
+Yin and Shen (2018) established a theoretical basis for selecting embedding
+dimensions, showing that changing dimensionality involves a bias-variance
+trade-off \cite{yin2018}: too few dimensions will underfit the semantic
+space, while too many will introduce noise \cite{yin2018}. Their work, and
+work that follows it, benchmarks on word analogy and similarity tasks rather
+than classification performance---this study will investigate the effects of
+changing word embedding dimensions specifically on short text classification,
+where each token carries proportionally more weight than in long documents.
+
+To this end, we construct a GloVe-initialized Transformer encoder whose
+embedding dimension $d$ is systematically varied across
+$d \in \{50, 100, 200, 300\}$---the four standard pretrained GloVe sizes
+\cite{pennington2014}---while all other hyperparameters and design choices
+are held fixed. All configurations are benchmarked against the TF-IDF
+baseline. The F1 score will serve as the primary evaluation metric across
+all values of $d$ and the baseline.
+
+% =============================================================
+\section{Review of Related Literature}
+% =============================================================
+
+\subsection{Short Text Classification}
+
+Short text classification remains an important research problem due to the
+prevalence of short texts in the real world---from text messages and emails
+to social media posts \cite{balkus2022}. It is a more challenging task than
+the classification of long documents, owing to sparse, informal, and limited
+contextual data.
+
+\subsection{Disaster Tweet Classification}
+
+Social media captures real-world events in real time, including disasters
+and accidents. Twitter in particular is a valuable source of data for
+actively scanning disaster indicators so that the appropriate governing
+bodies can respond. Twitter (now X) is a common avenue of mass communication
+during disasters and accidents; people often use it to disseminate
+information about what help is needed and what is happening on the ground
+from multiple perspectives \cite{imran2016}. This motivated Howard et
+al.\ (2019) to host a machine learning competition \cite{howard2019} aimed
+at building a reliable classifier of disaster tweets.
+
+There is a substantial body of research focused on disaster tweets due to
+the importance of the application. Imran et al.\ (2016) emphasized the
+importance of disaster corpora \cite{imran2016}---they annotated
+crisis-related tweets by training a machine learning algorithm on manually
+annotated samples. Nguyen et al.\ (2017) highlighted the challenges of
+using Twitter as a source for actionable events, including the scarcity of
+labeled data at the onset of a crisis, lag time due to machine learning
+processes, and the extensive feature engineering required. To address these
+challenges, they proposed the use of Convolutional Neural Networks (CNNs)
+without feature engineering, theorizing that this would perform better and
+faster than classical machine learning algorithms \cite{nguyen2017}.
+
+\subsection{Text Representation}
+
+\subsubsection{Statistical and Distributional Representations}
+
+In the early days of NLP, the Bag-of-Words (BOW) model was used to
+represent text as a frequency distribution of words across a corpus. This
+was augmented by TF-IDF, which assigns higher weight to rare words and
+down-weights very common words such as ``the.'' TF-IDF remains a solid
+baseline due to its simplicity and interpretability. However, both BOW and
+TF-IDF suffer from the curse of dimensionality and sparsity---treating each
+word as one dimension and resulting in many dimensions valued at zero.
+Another limitation of statistical representations is their inability to
+capture semantics, as they treat words at surface level and ignore the
+meaning conveyed by word order.
+
+\subsubsection{Static Word Embeddings}
+
+The distributional hypothesis posits that words used in similar contexts
+tend to have similar meanings. Word2Vec, introduced by Mikolov et
+al.\ (2013), was one of the first methods built on this idea
+\cite{mikolov2013}. Word2Vec has two variants: skip-gram and Continuous
+Bag-of-Words (CBOW). Both types train a shallow neural network depending
+on local context but with different objectives. Skip-gram aims to predict
+the surrounding words given the center word, while CBOW aims to predict the
+center word given the surrounding words. The result is a dense vector
+representation for each word, referred to as word embeddings
+\cite{mikolov2013}.
+
+Another popular word embedding method is GloVe. Unlike Word2Vec, which
+is trained on local context windows, GloVe formulates a global word
+co-occurrence matrix based on the entire corpus, such that the dot product
+of two word vectors estimates the log-probability of their co-occurrence
+\cite{pennington2014}.
+
+Both Word2Vec and GloVe share a fundamental limitation: their embeddings
+are static. Each word is assigned a single fixed vector after training,
+regardless of context. This means that identical words used in different
+contexts will carry the same representation---a significant limitation when
+handling the ambiguity prevalent in Twitter data, where words are often used
+both literally and figuratively.
+
+This study uses the four standard pretrained GloVe embedding sizes,
+$d \in \{50, 100, 200, 300\}$, as a controlled variable to compare their
+effects on short text classification.
+
+\subsection{Neural Network Architectures for Text Classification}
+
+\subsubsection{CNN-Based Classifiers}
+
+Kim (2014) demonstrated that a simple convolutional neural network (CNN)
+applied to static and non-static word embeddings could achieve competitive
+results on sentence classification benchmarks \cite{kim2014}. The
+architecture applies multiple parallel convolutional filters of varying
+sizes across embedding sequences---each capturing local patterns analogous
+to feature detection in computer vision---followed by max pooling and a
+final classification layer \cite{kim2014}.
+
+\subsubsection{Transformer Encoder and Self-Attention}
+
+Introduced by Vaswani et al.\ (2017), the Transformer encoder architecture
+replaced recurrence with multi-head self-attention \cite{vaswani2017}.
+Within the encoder, each token's vector representation is updated based on
+all other tokens in the sequence through weighted sums of their
+representations. This encoder block also includes a position-wise
+feed-forward network, residual connections, and layer normalization.
+
+A relevant precedent for this study is the work of Lin et al.\ (2017), who
+applied self-attention directly on top of static word embeddings for
+sentence classification tasks \cite{lin2017}. Their setup closely resembles
+our approach: GloVe vectors are fed into a self-attention mechanism to
+produce a sentence-level representation, which is then passed to a
+classification head.
+
+\subsection{Embedding Dimensionality}
+
+The question of how many dimensions a word embedding requires has a
+theoretical grounding in the work of Yin and Shen (2018), who analyzed
+embedding dimensionality through the lens of the bias-variance trade-off
+\cite{yin2018}. They concluded that too few dimensions leads to
+underfitting, while too many introduces noise, and suggested that an optimal
+dimensionality exists depending on corpus size.
+
+% =============================================================
+%  References
+% =============================================================
+
+\begin{thebibliography}{00}
+
+\bibitem{balkus2022}
+S.~V. Balkus and D.~Yan,
+``Improving short text classification with augmented data using GPT-3,''
+\textit{arXiv:2205.10981 [cs.CL]}, May 2022.
+
+\bibitem{howard2019}
+A.~Howard, devrishi, P.~Culliton, and Y.~Guo,
+``Natural Language Processing with Disaster Tweets,''
+Kaggle Competition, 2019.
+[Online]. Available: \url{https://kaggle.com/competitions/nlp-getting-started}
+
+\bibitem{bengio2003}
+Y.~Bengio, R.~Ducharme, P.~Vincent, and C.~Jauvin,
+``A Neural Probabilistic Language Model,''
+\textit{Journal of Machine Learning Research}, vol.~3, pp.~1137--1155, 2003.
+
+\bibitem{pennington2014}
+J.~Pennington, R.~Socher, and C.~Manning,
+``GloVe: Global Vectors for Word Representation,''
+in \textit{Proc. Conf. Empirical Methods in Natural Language Processing
+(EMNLP)}, Doha, Qatar, 2014.
+
+\bibitem{vaswani2017}
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones,
+A.~N. Gomez, {\L}.~Kaiser, and I.~Polosukhin,
+``Attention Is All You Need,''
+in \textit{Proc. Advances in Neural Information Processing Systems
+(NeurIPS)}, vol.~30, 2017.
+
+\bibitem{yin2018}
+Z.~Yin and Y.~Shen,
+``On the Dimensionality of Word Embedding,''
+in \textit{Proc. Advances in Neural Information Processing Systems
+(NeurIPS)}, vol.~31, 2018.
+
+\bibitem{imran2016}
+M.~Imran, P.~Mitra, and C.~Castillo,
+``Twitter as a Lifeline: Human-Annotated Twitter Corpora for NLP of
+Crisis-Related Messages,''
+in \textit{Proc. 10th Language Resources and Evaluation Conf. (LREC)},
+Porto\v{r}o\v{z}, Slovenia, 2016, pp.~1638--1643.
+
+\bibitem{nguyen2017}
+D.~Nguyen, K.~Ali Al-Mannai, S.~Joty, H.~Sajjad, M.~Imran, and P.~Mitra,
+``Robust Classification of Crisis-Related Data on Social Networks Using
+Convolutional Neural Networks,''
+in \textit{Proc. 11th Int. AAAI Conf. Web and Social Media (ICWSM)},
+Montr\'eal, Canada, 2017, pp.~632--635.
+
+\bibitem{mikolov2013}
+T.~Mikolov, K.~Chen, G.~Corrado, and J.~Dean,
+``Efficient Estimation of Word Representations in Vector Space,''
+in \textit{Proc. Int. Conf. Learning Representations (ICLR)},
+Scottsdale, AZ, USA, 2013.
+
+\bibitem{kim2014}
+Y.~Kim,
+``Convolutional Neural Networks for Sentence Classification,''
+in \textit{Proc. EMNLP}, 2014.
+
+\bibitem{lin2017}
+Z.~Lin, M.~Feng, C.~N. dos Santos, M.~Yu, B.~Xiang, B.~Zhou, and Y.~Bengio,
+``A Structured Self-Attentive Sentence Embedding,''
+in \textit{Proc. Int. Conf. Learning Representations (ICLR)},
+Toulon, France, 2017.
+
+\end{thebibliography}
+
+\end{document}

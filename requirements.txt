@@ -1,0 +1,8 @@
+pandas
+numpy
+torch
+matplotlib
+ipykernel
+gensim
+ekphrasis
+sklearn
