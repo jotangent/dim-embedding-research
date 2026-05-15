@@ -16,6 +16,7 @@
 \usepackage{textcomp}
 \usepackage{xcolor}
 \usepackage{hyperref}
+\usepackage{booktabs}
 
 % ---- BibTeX macro -------------------------------------------
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
@@ -40,12 +41,33 @@ Classification of Disaster Tweets}
 
 % -------------------------------------------------------------
 \begin{abstract}
-% TODO: Add abstract.
+Short text related tasks in natural language processing have a lot of 
+challenges due to its nature of having sparse words and very limited 
+context across a domain. Even with the challenges, however, short text 
+tasks remain a popular research avenue due to how ubiquitous they 
+are---from emails, social media posts, news headlines, and text 
+messages---they have a ton of applications. This study focuses on 
+investigating the effects of changing GloVe embedding dimensionality on 
+short text classification tasks, specifically on the Twitter disaster 
+domain, where tweets are classified as either disaster-related or not. 
+There are notable studies related to the effects of dimensionality, such 
+as the work of Yin and Shen \cite{yin2018}, who theorized a 
+bias--variance trade-off in changing embedding dimensionality, 
+benchmarked on word analogy and similarity tasks; however, few studies 
+are related to short text classification. The dataset used in this study 
+is the publicly available disaster tweets dataset from Kaggle by Howard 
+et al.\ \cite{howard2019}, combined with GloVe embeddings trained on 
+Twitter data across $d \in \{25, 50, 100, 200\}$ dimensions. The 
+Twitter dataset and GloVe embeddings are fed into a Transformer 
+encoder-based classifier with GloVe embeddings frozen to isolate 
+dimensionality as the sole variable. The Transformer encoder classifier 
+is compared against a TF-IDF with Logistic Regression baseline trained 
+on the same data. GloVe embeddings at $d=25$ achieved the best F1 score, 
+with both $d=25$ and $d=50$ outperforming the baseline, while $d=100$ 
+and $d=200$ fell below the baseline due to overfitting. These findings 
+suggest that lower embedding dimensions generalize better for short text 
+classification on small datasets.
 \end{abstract}
-
-\begin{IEEEkeywords}
-% TODO: Add keywords (e.g., short text classification, GloVe, transformer, disaster tweets, word embeddings).
-\end{IEEEkeywords}
 
 % =============================================================
 \section{Introduction}
@@ -125,7 +147,7 @@ where each token carries proportionally more weight than in long documents.
 
 To this end, we construct a GloVe-initialized Transformer encoder whose
 embedding dimension $d$ is systematically varied across
-$d \in \{50, 100, 200, 300\}$---the four standard pretrained GloVe sizes
+$d \in \{25, 50, 100, 200\}$---the four standard pretrained GloVe sizes
 \cite{pennington2014}---while all other hyperparameters and design choices
 are held fixed. All configurations are benchmarked against the TF-IDF
 baseline. The F1 score will serve as the primary evaluation metric across
@@ -209,7 +231,7 @@ handling the ambiguity prevalent in Twitter data, where words are often used
 both literally and figuratively.
 
 This study uses the four standard pretrained GloVe embedding sizes,
-$d \in \{50, 100, 200, 300\}$, as a controlled variable to compare their
+$d \in \{25, 50, 100, 200\}$, as a controlled variable to compare their
 effects on short text classification.
 
 \subsection{Neural Network Architectures for Text Classification}
@@ -249,6 +271,395 @@ embedding dimensionality through the lens of the bias-variance trade-off
 underfitting, while too many introduces noise, and suggested that an optimal
 dimensionality exists depending on corpus size.
 
+% =============================================================
+\section{Methodology}
+% =============================================================
+
+\subsection{Dataset}
+
+The dataset utilized in this study is from the Kaggle Competition
+Natural Language Processing with Disaster Tweets published by
+Howard et al.\ (2019) \cite{howard2019}. This fits the study in
+investigating the effects of changing embedding dimensions on short
+text classification tasks. This is a binary classification of tweets
+having labels either Disaster or not. The dataset has 7,613 labeled
+tweets where 57\% are non-disaster tweets and 43\% are disaster tweets.
+The dataset was stratified split into training and validation with 80\%
+and 20\% splits respectively.
+
+\subsection{Data Preprocessing}
+
+The ekphrasis library was used in the initial cleaning which was
+introduced by Baziotis et al.\ (2017) \cite{baziotis2017}. They
+presented that ekphrasis is a preprocessing tool for social media
+data---which is very relevant to this study---that does word
+tokenization, segmentation, normalization and spelling correction.
+Essentially, what ekphrasis and other additional preprocessing layers
+in this study did were: (1) normalization of URLs, emails, phone
+numbers, and user mentions using `@'; (2) unpacking of hashtags from
+\texttt{\#earthquake} to \texttt{earthquake}; (3) unpacking of
+contractions---\textit{don't} becomes \textit{do not}; (4) correction
+of elongated words---\textit{amazinggggg} to \textit{amazing}; and
+(5) lowercasing of all tokens.
+
+\subsection{Baseline --- TF-IDF}
+
+A simple TF-IDF from sklearn combined with a Logistic Regression
+classifier was used in creating an interpretable baseline for this
+study. The vectorizer was fit on the training dataset only then applied
+on both training and validation. The classifier was trained to detect
+patterns on Disaster labels.
+
+TF-IDF assigns a weight to each word in a tweet that reflects how
+important that word is. It is the product of two values: Term Frequency
+(TF) and Inverse Document Frequency (IDF). Term Frequency measures
+how often a word appears in a tweet. Since this study uses log
+normalization, raw counts are compressed to avoid very frequent words
+from dominating:
+
+\begin{equation}
+    \text{TF}(t,\, d) = 1 + \log\bigl(\text{count}(t,\, d)\bigr)
+    \label{eq:tf}
+\end{equation}
+
+where $t$ is the word (term) and $d$ is the tweet (document).
+Inverse Document Frequency penalizes words that appear in almost
+every tweet---words like \textit{``the''} or \textit{``a''} are less
+useful for distinguishing disaster from non-disaster tweets:
+
+\begin{equation}
+    \text{IDF}(t) = \log\!\left(\frac{1 + N}{1 + \text{df}(t)}\right) + 1
+    \label{eq:idf}
+\end{equation}
+
+where $N$ is the total number of tweets and $\text{df}(t)$ is the
+number of tweets that contain word $t$. The final weight for each
+word is:
+
+\begin{equation}
+    \text{TF-IDF}(t,\, d) = \text{TF}(t,\, d) \times \text{IDF}(t)
+    \label{eq:tfidf}
+\end{equation}
+
+Each tweet is then represented as a vector of these TF-IDF weights
+across a vocabulary of up to 10,000 words (unigrams and bigrams).
+This vector is what gets fed into the Logistic Regression classifier.
+
+Logistic Regression takes the TF-IDF vector of a tweet and outputs
+the probability that it is a disaster tweet. It does this by first
+computing a weighted sum of all the TF-IDF values:
+
+\begin{equation}
+    z = \mathbf{w}^{\top}\mathbf{x} + b
+    \label{eq:lr_linear}
+\end{equation}
+
+where $\mathbf{x}$ is the TF-IDF vector, $\mathbf{w}$ is the vector
+of learned weights, and $b$ is a bias term. A sigmoid function is then
+applied to squash $z$ into a probability between 0 and 1:
+
+\begin{equation}
+    \hat{y} = \sigma(z) = \frac{1}{1 + e^{-z}}
+    \label{eq:sigmoid}
+\end{equation}
+
+If $\hat{y} \geq 0.5$, the tweet is classified as a disaster tweet.
+Otherwise it is not.
+
+\subsection{Model Architecture}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{architecture.png}
+    \caption{Proposed GloVe-initialized Transformer Encoder architecture for disaster tweet classifications.}
+    \label{fig: architecture}
+\end{figure}
+
+\subsubsection{Embedding Layer}
+
+This study used the GloVe Twitter 27B pretrained embeddings with
+$d \in \{25, 50, 100, 200\}$ \cite{pennington2014}. In building the
+vocabulary, we used the training texts and GloVe only. Words that are
+not in either the training texts or GloVe were labeled as
+\texttt{<UNK>} and reduced their signal by assigning a random vector
+drawn from $\mathcal{U}(-0.1,\, 0.1)$. During training, the GloVe
+initial embedding was frozen and not included in backpropagation to
+isolate the effects of changing dimensionality---because if instead
+we fine-tuned GloVe, the observed difference in F1 scores across all
+embedding dimensionalities could be explained by the quality of
+fine-tuning instead of the dimensionality itself.
+
+\subsubsection{Positional Encoding}
+
+This study used two variants of positional encoding: Learned and
+Sinusoidal. Transformers inherently do not consider positions and word
+arrangement---for a transformer, \textit{There is a fire near Nueva
+Ecija} is the same as \textit{Ecija fire there a is near Nueva}.
+Positional encoding fixes this flaw.
+
+\textit{Sinusoidal.} A fixed deterministic function that creates a
+unique signal for individual positions, introduced by Vaswani et
+al.\ (2017) \cite{vaswani2017}. Because it is a static function, it
+has no learnable parameters and is not included in the tuning. The
+encoding is computed as:
+
+\begin{equation}
+    PE_{(pos,\; 2i)}
+        = \sin\!\left(\frac{pos}{10000^{2i/d}}\right)
+    \label{eq:pe_sin}
+\end{equation}
+
+\begin{equation}
+    PE_{(pos,\; 2i+1)}
+        = \cos\!\left(\frac{pos}{10000^{2i/d}}\right)
+    \label{eq:pe_cos}
+\end{equation}
+
+where $pos$ is the token position in the sequence, $i$ is the
+dimension index, and $d$ is the embedding dimension. Each position
+receives a unique combination of sine and cosine values across all
+dimensions.
+
+\textit{Learned.} Each position index $t$ is assigned a trainable
+embedding vector. The model learns what positional signal is most
+useful for the task directly from the data. Unlike sinusoidal, this
+variant has learnable parameters and is therefore included in the
+Optuna search.
+
+Optuna chose Learned as the appropriate positional encoding for
+this task.
+
+\subsubsection{Transformer Encoder Blocks}
+
+The final architecture after hyperparameter tuning using Optuna has
+4 Pre-LayerNorm transformer blocks \cite{xiong2020}. These blocks are
+stacked sequentially to allow the model to build increasingly abstract
+representations of the input sequence.
+
+\textit{Multi-Head Self-Attention.}
+Each block applies Multi-Head Self-Attention with 8 heads. The input
+$X$ is first normalized via Pre-LN, then linearly projected into
+queries $Q$, keys $K$, and values $V$:
+
+\begin{equation}
+    Q = XW^{Q}, \quad K = XW^{K}, \quad V = XW^{V}
+    \label{eq:qkv}
+\end{equation}
+
+where $W^{Q}, W^{K}, W^{V} \in \mathbb{R}^{d \times d_k}$ are learned
+projection matrices and $d_k = d_v = d/H$, with $H$ being the number
+of heads. Scaled dot-product attention is then computed as:
+
+\begin{equation}
+    \text{Attention}(Q,\,K,\,V)
+        = \text{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+    \label{eq:attention}
+\end{equation}
+
+Scaling by $\sqrt{d_k}$ prevents the dot products from growing too
+large, which would push the softmax into regions of very small
+gradients. For each head $h$:
+
+\begin{equation}
+    \text{head}_{h}
+        = \text{Attention}(QW_{h}^{Q},\; KW_{h}^{K},\; VW_{h}^{V})
+    \label{eq:head}
+\end{equation}
+
+The outputs of all heads are concatenated and projected:
+
+\begin{equation}
+    \text{MultiHead}(Q,\,K,\,V)
+        = \text{Concat}(\text{head}_{1}, \ldots, \text{head}_{H})\,W^{O}
+    \label{eq:multihead}
+\end{equation}
+
+A padding mask is applied before the softmax---PAD token positions are
+set to $-\infty$ so they receive zero attention weight. The output of
+the self-attention is added back to the input using a residual
+connection \cite{vaswani2017}.
+
+\textit{Feed-Forward Layer.}
+After attention, the feed-forward layer is used to introduce
+non-linearity to the system by utilizing a two-layer neural network
+$(d \to 4d \xrightarrow{\text{ReLU}} d)$ to capture complex
+relationships between attention calculations. This sub-layer also has
+its own Pre-LN applied before the network and a residual connection
+that adds the output back to the input.
+
+\subsubsection{Pooling}
+
+After passing through all four transformer blocks, the model produces
+a sequence of token vectors of shape $[n \times d]$, where $n$ is the
+sequence length. To produce a single fixed-size sentence vector for
+classification, masked mean pooling is applied. Only the non-PAD token
+positions are included in the average---PAD tokens are explicitly
+excluded by a binary mask so they do not distort the sentence-level
+representation. This results in a single vector of size $d$ that is
+passed to the classifier head.
+
+\subsubsection{Classifier Head}
+
+The final vector is passed through a three-layered Multi-Layer
+Perceptron Neural Network $(d \to 64 \to 32 \to 2)$ with ReLU and
+dropout. This outputs two logits that represent the labels of the
+task, Disaster Tweet or not.
+
+\subsection{Hyperparameter Tuning}
+
+Optuna \cite{akiba2019} was used to tune on $d = 50$ before freezing
+these parameters for all other dimensionalities for testing. The search
+ran for 30 trials with the objective of maximizing F1 score on the
+validation set. The parameters tuned are number of attention heads,
+number of transformer blocks, classifier dropout, learning rate,
+dataloader batch size, and positional encoding mechanism.
+Table~\ref{tab:hyperparams} shows the final configuration selected
+by Optuna.
+
+\begin{table}[htbp]
+    \caption{Final Hyperparameter Configuration (Tuned at $d = 50$)}
+    \label{tab:hyperparams}
+    \centering
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Hyperparameter} & \textbf{Value} \\
+        \midrule
+        Number of attention heads    & 8 \\
+        Number of transformer blocks & 4 \\
+        Dropout                      & 0.195 \\
+        Learning rate                & $1.62 \times 10^{-4}$ \\
+        Batch size                   & 16 \\
+        Positional encoding          & Learned \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+% =============================================================
+\section{Results and Discussion}
+% =============================================================
+
+\subsection{Results}
+
+Table~\ref{tab:results} shows the effects of changing GloVe embedding
+dimensions compared to the TF-IDF classifier baseline. In terms of F1
+score, $d=25$ is the best overall, narrowly beating $d=50$. Both
+outperformed the TF-IDF classifier baseline of 0.7686. This confirms
+that even compact GloVe Twitter embeddings capture enough
+disaster-specific semantics to outperform a count-based method.
+
+\begin{table}[htbp]
+    \caption{Results Summary --- GloVe Transformer vs.\ TF-IDF Baseline}
+    \label{tab:results}
+    \centering
+    \resizebox{\columnwidth}{!}{%
+    \begin{tabular}{cccccc}
+        \toprule
+        \textbf{Model} & $d$ & \textbf{Epochs} & \textbf{Train Loss} & \textbf{Val Loss} & \textbf{F1} \\
+        \midrule
+        GloVe + Transformer & 25  & 36 & 0.4709 & 0.4985 & \textbf{0.7806} \\
+        GloVe + Transformer & 50  & 24 & 0.4450 & 0.5053 & 0.7790 \\
+        GloVe + Transformer & 100 & 17 & 0.4262 & 0.5197 & 0.7360 \\
+        GloVe + Transformer & 200 & 17 & 0.3960 & 0.5101 & 0.7617 \\
+        \midrule
+        TF-IDF + Logistic Regression & --- & --- & --- & --- & 0.7686 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+Fig.~\ref{fig:loss_stopping} shows the training and validation loss
+curves with early stopping. This is in line with the findings of Yin
+and Shen (2018) \cite{yin2018} that having too high an embedding
+dimensionality relative to a small dataset size leads to overfitting.
+Looking at Fig.~\ref{fig:loss_no_stopping}, the validation loss
+continues to increase as training progresses further, meaning that the
+model memorizes the training data resulting in severe overfitting early
+on for higher dimensions.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{loss_curves.png}
+    \caption{Training and validation loss curves per embedding dimension
+             with early stopping (patience = 7).}
+    \label{fig:loss_stopping}
+\end{figure}
+
+The fact that $d=200$ and $d=100$ performs worse than the TF-IDF baseline is
+interesting because these models have richer semantic representations than
+a count-based method. This is still the result of overfitting---we are
+dealing with 100 to 200-dimensional representations trained on only around
+6,000 training samples. The model memorizes noise rather than learning
+how to generalize disaster tweets.
+
+As for training length, the plots and results table show that the
+higher the dimension, the shorter the training length needs to be stopped. The
+architecture is designed to stop whenever the validation loss starts to
+increase beyond a given patience threshold. Higher-$d$ models
+exhibiting early stopping at 17 epochs suggest that they are
+overfitting faster, rather than learning faster. This is evident in the
+wide gap between train loss and validation loss of the $d=100$ and
+$d=200$ models.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{loss_curves_no_stopping.png}
+    \caption{Training and validation loss curves per embedding dimension
+             without early stopping (full 100 epochs).}
+    \label{fig:loss_no_stopping}
+\end{figure}
+
+\subsection{Discussion}
+
+The results are consistent with the bias-variance trade-off described
+by Yin and Shen (2018) \cite{yin2018}. Low dimensional embeddings
+($d=25$, $d=50$) match the representational complexity of short tweet
+data, resulting in stable training and better generalization. High
+dimensions ($d=100$, $d=200$) introduce too many parameters relative
+to the dataset size, causing the model to overfit. The sweet spot for
+this task and dataset appears to be $d=25$ or $d=50$, where the embedding space
+are rich enough to capture disaster-relevant semantics yet compact
+enough to avoid memorizing noise.
+
+The positive result at $d=25$ and $d=50$ also validates the use of
+Twitter-specific GloVe embeddings for this task. Even with frozen
+weights, these pretrained vectors encode enough domain-relevant
+patterns---disaster vocabulary, informal language, contextual word
+associations---to provide a meaningful signal over TF-IDF. The failure
+at higher dimensions is not a failure of semantic embeddings in
+general, but a failure caused by the mismatch between model capacity
+and dataset size.
+
+\subsection{Limitations}
+
+The finding that $d=25$ achieves the best F1 score is not a definitive
+conclusion that $d=25$ is universally better than other dimensions, as
+all model parameters were held fixed across all runs. A model
+specifically tuned at $d=200$ and $d=100$ might perform differently. The GloVe
+embeddings are frozen, which prevents the model from adapting the
+vectors to disaster tweet-specific contexts. This was done, as
+mentioned in the methodology, to completely isolate the effects of
+changing embedding dimensionality on short text classification. Finally,
+the results of this study are based on a single dataset---the Disaster
+Tweets dataset---which does not guarantee that the findings generalize
+across all short text classification tasks.
+
+% =============================================================
+\section{Conclusion}
+% =============================================================
+In conclusion, the effects of the changing embedding dimension on short
+text classification tasks---specifically disaster tweets---are consistent
+with what Yin and Shen published \cite{yin2018}. Increasing the embedding
+dimension relative to small training data will result in overfitting as
+the classifier can easily memorize the training data instead of
+generalizing them. The lower dimension configurations $d=25$ and $d=50$
+outperformed the TF-IDF Classifier baseline, showing that compact,
+domain-specific GloVe embeddings are sufficient in understanding social
+media disaster semantics. On the other hand, $d=100$ and $d=200$
+surprisingly performed poorly against the baseline, due to the dataset
+not being able to support high model capacity. It should be noted,
+however, that this study was not able to move away from the effects of
+embedding dimensionality and training data size. For future study, to
+completely isolate the effect of changing embedding dimensions on short
+text classification, it is recommended to use a short text dataset with mixed
+context and large corpora.
 % =============================================================
 %  References
 % =============================================================
@@ -321,6 +732,24 @@ Z.~Lin, M.~Feng, C.~N. dos Santos, M.~Yu, B.~Xiang, B.~Zhou, and Y.~Bengio,
 in \textit{Proc. Int. Conf. Learning Representations (ICLR)},
 Toulon, France, 2017.
 
+\bibitem{baziotis2017}
+C.~Baziotis, N.~Pelekis, and C.~Doulkeridis,
+``DataStories at SemEval-2017 Task~4: Deep LSTM with Attention for
+Message-Level and Topic-Based Sentiment Analysis,''
+in \textit{Proc. 11th Int. Workshop Semantic Evaluation (SemEval-2017)},
+Vancouver, Canada, 2017.
+
+\bibitem{xiong2020}
+R.~Xiong, Y.~Yang, D.~He, K.~Zheng, S.~Zheng, C.~Xing, H.~Zhang,
+Y.~Lan, L.~Wang, and T.~Liu,
+``On Layer Normalization in the Transformer Architecture,''
+in \textit{Proc. 37th Int. Conf. Machine Learning (ICML)}, 2020.
+
+\bibitem{akiba2019}
+T.~Akiba, S.~Sano, T.~Yanase, T.~Ohta, and M.~Koyama,
+``Optuna: A Next-generation Hyperparameter Optimization Framework,''
+in \textit{Proc. 25th ACM SIGKDD Int. Conf. Knowledge Discovery \&
+Data Mining}, Anchorage, AK, USA, 2019, pp.~2623--2631.
 \end{thebibliography}
 
 \end{document}

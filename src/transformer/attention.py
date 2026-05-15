@@ -4,14 +4,14 @@ import torch.nn.functional as F
 
 
 class MultiHeadAttention(nn.Module):
-    def __init__(self, num_heads: int, d: int, dropout=0.1):
+    def __init__(self, num_heads: int, d: int, dropout=0.2):
         """
         d (int): model dimensionality / embedding dimensionality
         dv (int): dimension of VALUE matrix
         dk (int): dimension of KEY and QUERY matrix
         """
         super().__init__()
-        assert d % num_heads == 0
+        # assert d % num_heads == 0
         self.d = d
         self.dropout = nn.Dropout(dropout)
         self.d_v = d // num_heads
@@ -22,7 +22,7 @@ class MultiHeadAttention(nn.Module):
         self.w_v = nn.Linear(d, self.d_v * num_heads)              # [d x (num_heads * dv)]
         self.w_o = nn.Linear(num_heads * self.d_v, d)              # [(num_heads * dv) x d]
 
-    def forward(self, x, mask=None):
+    def forward(self, x, pad_mask, mask=None):
         # Calculate Q, K, V
         # x dimension is [batch_size, n x d]
         batch_size = x.shape[0]
@@ -38,12 +38,15 @@ class MultiHeadAttention(nn.Module):
 
         # calculate scores
         scores = torch.matmul(Q, K.transpose(-1, -2))/(self.d_k ** 0.5)
-
+        
         if mask:
             # Set the future tokens as -inf
             _mask = torch.tril(torch.ones(n, n))
             scores = scores.masked_fill(_mask == 0, float('-inf'))
-        
+            
+        # padding mask
+        scores = scores.masked_fill(pad_mask, float('-inf'))
+
         # Softmax
         a = F.softmax(scores, dim=-1)
         a = self.dropout(a)

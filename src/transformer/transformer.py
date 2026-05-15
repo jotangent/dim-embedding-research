@@ -7,7 +7,7 @@ class TransformerBlock(nn.Module):
     def __init__(self,
                  d,
                  num_heads,
-                 dropout=0.1):
+                 dropout=0.2):
         super().__init__()
         self.attention = MultiHeadAttention(num_heads, d)
         self.num_heads = num_heads
@@ -21,9 +21,9 @@ class TransformerBlock(nn.Module):
         )
         self.dropout = nn.Dropout(dropout)
     
-    def forward(self, x):
+    def forward(self, x, pad_mask):
         t1 = self.norm1(x)
-        t2 = self.dropout(self.attention(t1, mask=None))  # ← apply it
+        t2 = self.dropout(self.attention(t1, pad_mask=pad_mask, mask=None))  # ← apply it
         t3 = t2 + x
         t4 = self.norm2(t3)
         t5 = self.dropout(self.ffn(t4))                   # ← apply it
