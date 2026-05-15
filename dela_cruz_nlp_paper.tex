@@ -46,7 +46,7 @@ challenges due to its nature of having sparse words and very limited
 context across a domain. Even with the challenges, however, short text 
 tasks remain a popular research avenue due to how ubiquitous they 
 are---from emails, social media posts, news headlines, and text 
-messages---they have a ton of applications. This study focuses on 
+messages---they have numerous of applications. This study focuses on 
 investigating the effects of changing GloVe embedding dimensionality on 
 short text classification tasks, specifically on the Twitter disaster 
 domain, where tweets are classified as either disaster-related or not. 
@@ -97,17 +97,11 @@ embedding dimensionality on short text classification, using a Term
 Frequency-Inverse Document Frequency (TF-IDF) based classifier as a
 baseline. TF-IDF is used as a baseline because it is simple and
 interpretable. TF-IDF representations, however, are known to suffer from
-high dimensionality and sparsity \cite{bengio2003}; they ignore
+high dimensionality and sparsity \cite{manning2008}; they ignore
 semantics---words like ``catastrophe'' and ``disaster'' are treated
 differently despite being synonyms---and they ignore word order---sentences
 like ``the fire is not dangerous'' and ``fire the is dangerous is not''
 yield similar representations.
-
-% NOTE [Citation flag]: [3] (Bengio et al., 2003) is a neural language
-% model paper; it discusses the curse of dimensionality for one-hot inputs
-% but is not a standard citation for TF-IDF sparsity specifically.
-% Consider replacing with a survey or NLP textbook reference for a stronger
-% citation here.
 
 To address the limitations of count-based representations such as TF-IDF,
 this study uses Global Vectors for Word Representations (GloVe). GloVe is
@@ -139,9 +133,9 @@ contextualized and order-sensitive sentence representations.
 Yin and Shen (2018) established a theoretical basis for selecting embedding
 dimensions, showing that changing dimensionality involves a bias-variance
 trade-off \cite{yin2018}: too few dimensions will underfit the semantic
-space, while too many will introduce noise \cite{yin2018}. Their work, and
+space, while too many will introduce noise. Their work, and
 work that follows it, benchmarks on word analogy and similarity tasks rather
-than classification performance---this study will investigate the effects of
+than classification performance---this study investigates the effects of
 changing word embedding dimensions specifically on short text classification,
 where each token carries proportionally more weight than in long documents.
 
@@ -267,7 +261,7 @@ classification head.
 The question of how many dimensions a word embedding requires has a
 theoretical grounding in the work of Yin and Shen (2018), who analyzed
 embedding dimensionality through the lens of the bias-variance trade-off
-\cite{yin2018}. They concluded that too few dimensions leads to
+\cite{yin2018}. They concluded that too few dimensions lead to
 underfitting, while too many introduces noise, and suggested that an optimal
 dimensionality exists depending on corpus size.
 
@@ -284,7 +278,7 @@ investigating the effects of changing embedding dimensions on short
 text classification tasks. This is a binary classification of tweets
 having labels either Disaster or not. The dataset has 7,613 labeled
 tweets where 57\% are non-disaster tweets and 43\% are disaster tweets.
-The dataset was stratified split into training and validation with 80\%
+The dataset was split into training and validation set using stratified sampling, with 80\%
 and 20\% splits respectively.
 
 \subsection{Data Preprocessing}
@@ -306,8 +300,7 @@ of elongated words---\textit{amazinggggg} to \textit{amazing}; and
 
 A simple TF-IDF from sklearn combined with a Logistic Regression
 classifier was used in creating an interpretable baseline for this
-study. The vectorizer was fit on the training dataset only then applied
-on both training and validation. The classifier was trained to detect
+study. The vectorizer was fit on the training dataset only, then applied to both training and validation. The classifier was trained to detect
 patterns on Disaster labels.
 
 TF-IDF assigns a weight to each word in a tweet that reflects how
@@ -615,7 +608,7 @@ data, resulting in stable training and better generalization. High
 dimensions ($d=100$, $d=200$) introduce too many parameters relative
 to the dataset size, causing the model to overfit. The sweet spot for
 this task and dataset appears to be $d=25$ or $d=50$, where the embedding space
-are rich enough to capture disaster-relevant semantics yet compact
+is rich enough to capture disaster-relevant semantics yet compact
 enough to avoid memorizing noise.
 
 The positive result at $d=25$ and $d=50$ also validates the use of
@@ -647,12 +640,11 @@ across all short text classification tasks.
 In conclusion, the effects of the changing embedding dimension on short
 text classification tasks---specifically disaster tweets---are consistent
 with what Yin and Shen published \cite{yin2018}. Increasing the embedding
-dimension relative to small training data will result in overfitting as
+dimension relative to small training data results in overfitting as
 the classifier can easily memorize the training data instead of
 generalizing them. The lower dimension configurations $d=25$ and $d=50$
 outperformed the TF-IDF Classifier baseline, showing that compact,
-domain-specific GloVe embeddings are sufficient in understanding social
-media disaster semantics. On the other hand, $d=100$ and $d=200$
+domain-specific GloVe embeddings are sufficient for capturing social media disaster semantics. On the other hand, $d=100$ and $d=200$
 surprisingly performed poorly against the baseline, due to the dataset
 not being able to support high model capacity. It should be noted,
 however, that this study was not able to move away from the effects of
@@ -677,10 +669,10 @@ A.~Howard, devrishi, P.~Culliton, and Y.~Guo,
 Kaggle Competition, 2019.
 [Online]. Available: \url{https://kaggle.com/competitions/nlp-getting-started}
 
-\bibitem{bengio2003}
-Y.~Bengio, R.~Ducharme, P.~Vincent, and C.~Jauvin,
-``A Neural Probabilistic Language Model,''
-\textit{Journal of Machine Learning Research}, vol.~3, pp.~1137--1155, 2003.
+\bibitem{manning2008}
+C.~D. Manning, P.~Raghavan, and H.~Sch\"{u}tze,
+\textit{Introduction to Information Retrieval}.
+Cambridge, UK: Cambridge University Press, 2008.
 
 \bibitem{pennington2014}
 J.~Pennington, R.~Socher, and C.~Manning,
